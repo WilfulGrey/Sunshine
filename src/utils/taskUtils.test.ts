@@ -177,10 +177,20 @@ describe('taskUtils', () => {
       expect(filterActiveTasks([t], new Set(), MY_ID, false)).toHaveLength(1);
     });
 
-    it('non-Vitanas GENERAL (not interest) unassigned → visible for regular, hidden for Adriana', () => {
+    it('Vitanas (sa=1) interest unassigned → visible for Adriana too', () => {
+      const t = foreignInterest('1', { serviceAgencyId: 1 });
+      expect(filterActiveTasks([t], new Set(), ADRIANA_ID, true)).toHaveLength(1);
+    });
+
+    it('Vitanas callback assigned to X → hidden for Adriana', () => {
+      const t = foreignInterest('1', { serviceAgencyId: 1, employeeId: OTHER_ID });
+      expect(filterActiveTasks([t], new Set(), ADRIANA_ID, true)).toHaveLength(0);
+    });
+
+    it('non-Vitanas GENERAL (not interest) unassigned → visible for regular and Adriana', () => {
       const t = foreignInterest('1', { callbackType: 'general' });
       expect(filterActiveTasks([t], new Set(), MY_ID, false)).toHaveLength(1);
-      expect(filterActiveTasks([t], new Set(), ADRIANA_ID, true)).toHaveLength(0);
+      expect(filterActiveTasks([t], new Set(), ADRIANA_ID, true)).toHaveLength(1);
     });
 
     it('caregiver assigned to Adriana (any SA/type) → visible for her', () => {
@@ -188,10 +198,10 @@ describe('taskUtils', () => {
       expect(filterActiveTasks([mine], new Set(), ADRIANA_ID, true)).toHaveLength(1);
     });
 
-    it('serviceAgencyId null → treated as Vitanas (visible for regular, not routed to Adriana)', () => {
+    it('serviceAgencyId null → treated as Vitanas (visible for regular and Adriana)', () => {
       const t = foreignInterest('1', { serviceAgencyId: null });
       expect(filterActiveTasks([t], new Set(), MY_ID, false)).toHaveLength(1);
-      expect(filterActiveTasks([t], new Set(), ADRIANA_ID, true)).toHaveLength(0);
+      expect(filterActiveTasks([t], new Set(), ADRIANA_ID, true)).toHaveLength(1);
     });
   });
 

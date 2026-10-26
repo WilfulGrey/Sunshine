@@ -87,7 +87,7 @@ export function findEmployeeByName(name: string): Employee | null {
   return nameToEmployeeMap.get(name.toLowerCase()) ?? null;
 }
 
-// SA recruiters see only foreign-SA applications + their own assigned caregivers.
+// SA recruiters additionally get the foreign-SA application pool (hidden from everyone else).
 export function isSaRecruiter(email: string | undefined | null): boolean {
   return !!email && getEmployeeByEmail(email)?.role === 'Rekruter SA';
 }

@@ -133,9 +133,7 @@ export async function handleAdminRequest(
         active,
       });
       // Deaktywacja MUSI banować konto auth: samo active=false zostawiłoby
-      // działający login, a zdeaktywowanemu 'Rekruter SA' wręcz POSZERZYŁOBY
-      // widok (isSaRecruiter → false przy filtrze WHERE active → pełna lista
-      // tasków zamiast filtrowanej SA).
+      // działający login.
       const authUser = findAuthUser(await deps.listAuthUsers(), payload.email!);
       if (authUser) await deps.setAuthUserBanned(authUser.id, !active);
       return { status: 200, body: { ok: true } };

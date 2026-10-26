@@ -66,22 +66,10 @@ export const filterActiveTasks = (
     if (task.status === 'completed' || task.status === 'cancelled') return false;
 
     const taskEmployeeId = task.apiData?.employeeId;
-    const isMine =
-      takenTasks.has(task.id) ||
-      (!!currentEmployeeId && taskEmployeeId === currentEmployeeId);
 
-    // SA recruiter (Adriana): sees ONLY her own assigned caregivers + the
-    // foreign-application pool. Nothing else.
-    if (isSaRecruiter) {
-      if (taskEmployeeId && currentEmployeeId && taskEmployeeId !== currentEmployeeId && !takenTasks.has(task.id)) {
-        return false;
-      }
-      return isMine || isForeignApplication(task);
-    }
-
-    // Everyone else: foreign applications are routed exclusively to the SA
-    // recruiter, so hide them here.
-    if (isForeignApplication(task)) return false;
+    // Foreign applications are routed exclusively to the SA recruiter (Adriana).
+    // Everything else follows the regular rules below — for her too.
+    if (isForeignApplication(task)) return isSaRecruiter;
 
     // Hard rule: API-confirmed assignment to someone else wins over local takenTasks.
     // This prevents leaks where a stale takenTasks entry would otherwise force a
