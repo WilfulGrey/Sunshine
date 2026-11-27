@@ -54,21 +54,23 @@ describe('ResetPasswordForm', () => {
     // Mock useAuth return value
     ;(useAuth as any).mockReturnValue({
       updatePassword: mockUpdatePassword,
+      session: { user: { id: 'u1' } },
+      loading: false,
     })
     
     // Reset location mock
     mockLocation.search = ''
   })
 
-  it('shows error when no access token in URL', () => {
+  it('shows error when recovery link gave no session (expired/used link)', () => {
+    ;(useAuth as any).mockReturnValue({ updatePassword: mockUpdatePassword, session: null, loading: false })
     render(<ResetPasswordForm />)
 
     expect(screen.getByText(/Nieprawidłowy lub wygasły link/)).toBeInTheDocument()
     expect(screen.getByText('Powrót do logowania')).toBeInTheDocument()
   })
 
-  it('shows form when access token is present', () => {
-    mockLocation.search = '?access_token=valid-token'
+  it('shows form when recovery link created a session', () => {
     
     render(<ResetPasswordForm />)
 
@@ -78,7 +80,6 @@ describe('ResetPasswordForm', () => {
   })
 
   it('shows validation error when passwords do not match', async () => {
-    mockLocation.search = '?access_token=valid-token'
     
     render(<ResetPasswordForm />)
 
@@ -98,7 +99,6 @@ describe('ResetPasswordForm', () => {
   })
 
   it('shows validation error for short password', async () => {
-    mockLocation.search = '?access_token=valid-token'
     
     render(<ResetPasswordForm />)
 
@@ -118,7 +118,6 @@ describe('ResetPasswordForm', () => {
   })
 
   it('successfully updates password', async () => {
-    mockLocation.search = '?access_token=valid-token'
     mockUpdatePassword.mockResolvedValue({ error: null })
     
     render(<ResetPasswordForm />)
@@ -139,7 +138,6 @@ describe('ResetPasswordForm', () => {
   })
 
   it('shows error from updatePassword', async () => {
-    mockLocation.search = '?access_token=valid-token'
     const errorMessage = 'Session expired'
     mockUpdatePassword.mockResolvedValue({ error: { message: errorMessage } })
     
@@ -161,7 +159,6 @@ describe('ResetPasswordForm', () => {
   })
 
   it('toggles password visibility', () => {
-    mockLocation.search = '?access_token=valid-token'
     
     render(<ResetPasswordForm />)
 
@@ -181,7 +178,6 @@ describe('ResetPasswordForm', () => {
   })
 
   it('shows loading state during password update', async () => {
-    mockLocation.search = '?access_token=valid-token'
     mockUpdatePassword.mockImplementation(() => new Promise(resolve => setTimeout(() => resolve({ error: null }), 100)))
     
     render(<ResetPasswordForm />)

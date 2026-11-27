@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Eye, EyeOff, Lock, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLanguage } from '../../contexts/LanguageContext'
 
 export const ResetPasswordForm: React.FC = () => {
-  const { updatePassword } = useAuth()
+  // Link recovery niesie token w #hash; supabase-js (detectSessionInUrl) zamienia go w sesję przy starcie.
+  // Sesja = ważny link. Brak sesji po załadowaniu = link wygasły/zużyty (#error=otp_expired).
+  const { updatePassword, session, loading: authLoading } = useAuth()
   const { t } = useLanguage()
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -13,19 +15,7 @@ export const ResetPasswordForm: React.FC = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
-  const [hasAccessToken, setHasAccessToken] = useState(false)
-
-  useEffect(() => {
-    // Sprawdź czy mamy access_token w URL (z Supabase email link)
-    const urlParams = new URLSearchParams(window.location.search)
-    const accessToken = urlParams.get('access_token')
-    
-    if (accessToken) {
-      setHasAccessToken(true)
-    } else {
-      setError('Nieprawidłowy lub wygasły link. Poproś o nowy link resetujący hasło.')
-    }
-  }, [])
+  const hasAccessToken = !!session
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -67,6 +57,8 @@ export const ResetPasswordForm: React.FC = () => {
     window.location.href = '/'
   }
 
+  if (authLoading) return null
+
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
@@ -82,7 +74,7 @@ export const ResetPasswordForm: React.FC = () => {
           <div className="text-center space-y-4">
             <div className="flex items-center space-x-2 p-4 bg-red-50 border border-red-200 rounded-lg">
               <AlertCircle className="h-5 w-5 text-red-600" />
-              <span className="text-sm text-red-700">{error}</span>
+              <span className="text-sm text-red-700">Nieprawidłowy lub wygasły link. Poproś o nowy link resetujący hasło.</span>
             </div>
             <button
               onClick={handleBackToLogin}
