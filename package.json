@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node -e \"for (const r of ['reset-password', 'admin']) require('fs').copyFileSync('dist/index.html', 'dist/' + r + '.html')\"",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
