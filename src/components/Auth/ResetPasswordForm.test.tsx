@@ -33,6 +33,11 @@ vi.mock('../../contexts/LanguageContext', () => ({
   })
 }))
 
+const mockVerifyOtp = vi.fn()
+vi.mock('../../lib/supabase', () => ({
+  supabase: { auth: { verifyOtp: (...args: unknown[]) => mockVerifyOtp(...args) } },
+}))
+
 // Mock window.location
 const mockLocation = {
   search: '',
@@ -199,6 +204,44 @@ describe('ResetPasswordForm', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Hasło zostało zmienione pomyślnie/)).toBeInTheDocument()
+    })
+  })
+
+  describe('token_hash link (survives Teams/Outlook link previews)', () => {
+    beforeEach(() => {
+      mockLocation.search = '?token_hash=abc123&type=recovery'
+      ;(useAuth as any).mockReturnValue({ updatePassword: mockUpdatePassword, session: null, loading: false })
+    })
+
+    const submit = (pwd: string) => {
+      fireEvent.change(screen.getByLabelText('Nowe hasło'), { target: { value: pwd } })
+      fireEvent.change(screen.getByLabelText('Potwierdź nowe hasło'), { target: { value: pwd } })
+      fireEvent.click(screen.getByRole('button', { name: 'Zmień hasło' }))
+    }
+
+    it('shows the form without verifying the token on load', () => {
+      render(<ResetPasswordForm />)
+      expect(screen.getByLabelText('Nowe hasło')).toBeInTheDocument()
+      expect(mockVerifyOtp).not.toHaveBeenCalled()
+    })
+
+    it('verifies the token on submit, then sets the password', async () => {
+      mockVerifyOtp.mockResolvedValue({ error: null })
+      mockUpdatePassword.mockResolvedValue({ error: null })
+      render(<ResetPasswordForm />)
+      submit('newpassword123')
+
+      await waitFor(() => expect(mockUpdatePassword).toHaveBeenCalledWith('newpassword123'))
+      expect(mockVerifyOtp).toHaveBeenCalledWith({ token_hash: 'abc123', type: 'recovery' })
+    })
+
+    it('shows invalid-link error and does not set password when token is used/expired', async () => {
+      mockVerifyOtp.mockResolvedValue({ error: { message: 'Token has expired or is invalid' } })
+      render(<ResetPasswordForm />)
+      submit('newpassword123')
+
+      await waitFor(() => expect(screen.getByText(/Nieprawidłowy lub wygasły link/)).toBeInTheDocument())
+      expect(mockUpdatePassword).not.toHaveBeenCalled()
     })
   })
 })

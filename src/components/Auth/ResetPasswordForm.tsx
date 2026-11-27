@@ -2,11 +2,17 @@ import React, { useState } from 'react'
 import { Eye, EyeOff, Lock, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLanguage } from '../../contexts/LanguageContext'
+import { supabase } from '../../lib/supabase'
+
+const INVALID_LINK = 'Nieprawidłowy lub wygasły link. Poproś o nowy link resetujący hasło.'
 
 export const ResetPasswordForm: React.FC = () => {
-  // Link recovery niesie token w #hash; supabase-js (detectSessionInUrl) zamienia go w sesję przy starcie.
-  // Sesja = ważny link. Brak sesji po załadowaniu = link wygasły/zużyty (#error=otp_expired).
+  // Dwa rodzaje linku:
+  // 1) /auth/v1/verify → tu z #access_token; supabase-js (detectSessionInUrl) robi z tego sesję przy starcie.
+  // 2) /reset-password?token_hash=… — token weryfikujemy dopiero przy submit, więc podgląd linku
+  //    w Teams/Outlook (GET bez kliknięcia) go nie zużywa.
   const { updatePassword, session, loading: authLoading } = useAuth()
+  const tokenHash = new URLSearchParams(window.location.search).get('token_hash')
   const { t } = useLanguage()
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -15,7 +21,7 @@ export const ResetPasswordForm: React.FC = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
-  const hasAccessToken = !!session
+  const hasAccessToken = !!session || !!tokenHash
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -36,6 +42,13 @@ export const ResetPasswordForm: React.FC = () => {
     }
 
     try {
+      if (tokenHash && !session) {
+        const { error: verifyError } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' })
+        if (verifyError) {
+          setError(INVALID_LINK)
+          return
+        }
+      }
       const { error } = await updatePassword(password)
       if (error) {
         setError(error.message)
@@ -74,7 +87,7 @@ export const ResetPasswordForm: React.FC = () => {
           <div className="text-center space-y-4">
             <div className="flex items-center space-x-2 p-4 bg-red-50 border border-red-200 rounded-lg">
               <AlertCircle className="h-5 w-5 text-red-600" />
-              <span className="text-sm text-red-700">Nieprawidłowy lub wygasły link. Poproś o nowy link resetujący hasło.</span>
+              <span className="text-sm text-red-700">{INVALID_LINK}</span>
             </div>
             <button
               onClick={handleBackToLogin}
